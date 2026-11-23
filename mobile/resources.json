@@ -1,0 +1,14 @@
+{
+  "tasks": ["title","description","priority","status","category","tags","due_date","reminder_at","progress"],
+  "transactions": ["type","amount","category","note","date","currency"],
+  "budgets": ["month","category","amount"],
+  "goals": ["name","target","saved","deadline"],
+  "notes": ["title","content","category","tags","favorite"],
+  "events": ["title","description","start_at","end_at","recurrence","reminder_at"],
+  "courses": ["title","provider","status","progress","minutes_studied","notes"],
+  "projects": ["name","description","status","progress","deadline","tech_stack","repo_url"],
+  "playlists": ["name","tracks"],
+  "music_items": ["kind","source","ref","title","artist","thumbnail"],
+  "ai_messages": ["role","content","conversation_id"],
+  "files": ["name","uri","mime","size","category"]
+}

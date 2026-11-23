@@ -1,0 +1,24 @@
+{
+  "expo": {
+    "name": "ONCO PERSONAL OS",
+    "slug": "onco-personal-os",
+    "scheme": "onco",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "android": {
+      "package": "com.onco.personalos",
+      "permissions": ["READ_MEDIA_AUDIO", "READ_EXTERNAL_STORAGE", "POST_NOTIFICATIONS", "USE_BIOMETRIC", "FOREGROUND_SERVICE", "FOREGROUND_SERVICE_MEDIA_PLAYBACK", "WAKE_LOCK"]
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      "expo-sqlite",
+      "expo-notifications",
+      "expo-local-authentication",
+      ["expo-audio", { "microphonePermission": false }],
+      ["expo-media-library", { "granularPermissions": ["audio"], "photosPermission": false, "savePhotosPermission": false }]
+    ],
+    "extra": { "apiUrl": "http://192.168.1.16:4000" }
+  }
+}
