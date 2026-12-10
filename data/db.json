@@ -1,0 +1,185 @@
+{
+  "menu": [
+    {
+      "id": "m1",
+      "name": "Doro Wat",
+      "desc": "Slow-simmered berbere chicken stew with a boiled egg and fresh injera",
+      "price": 420,
+      "cat": "Main Dishes",
+      "available": true,
+      "image": "/images/m1.jpg"
+    },
+    {
+      "id": "m2",
+      "name": "Kitfo",
+      "desc": "Finely minced beef seasoned with spiced mitmita, niter kibbeh, ayib cheese, and collard greens",
+      "price": 480,
+      "cat": "Main Dishes",
+      "available": true,
+      "image": "/images/m2.jpg"
+    },
+    {
+      "id": "m3",
+      "name": "Tire Siga",
+      "desc": "Fresh tender beef cubes served with mitmita spice and awaze dipping sauce",
+      "price": 520,
+      "cat": "Main Dishes",
+      "available": true,
+      "image": "/images/m3.jpg"
+    },
+    {
+      "id": "m4",
+      "name": "Yetsom Beyaynetu",
+      "desc": "Fasting platter with shiro, red lentils, collard greens, spiced potatoes, and yellow split peas",
+      "price": 260,
+      "cat": "Vegan / Fasting",
+      "available": true,
+      "image": "/images/m4.jpg"
+    },
+    {
+      "id": "m5",
+      "name": "Shiro Feses",
+      "desc": "Velvety roasted chickpea stew simmered with spiced butter",
+      "price": 180,
+      "cat": "Vegan / Fasting",
+      "available": true,
+      "image": "/images/m5.jpg"
+    },
+    {
+      "id": "m6",
+      "name": "Firfir",
+      "desc": "Shredded teff injera tossed in clarified butter and rich berbere sauce",
+      "price": 210,
+      "cat": "Breakfast",
+      "available": true,
+      "image": "/images/m6.jpg"
+    },
+    {
+      "id": "m7",
+      "name": "Ful",
+      "desc": "Warm spiced fava beans topped with boiled egg and served with fresh bread",
+      "price": 190,
+      "cat": "Breakfast",
+      "available": true,
+      "image": "/images/m7.jpg"
+    },
+    {
+      "id": "m8",
+      "name": "Jebena Buna",
+      "desc": "Traditional Ethiopian coffee brewed fresh in a clay jebena pot",
+      "price": 45,
+      "cat": "Drinks",
+      "available": true,
+      "image": "/images/m8.jpg"
+    },
+    {
+      "id": "m9",
+      "name": "Spiced Tea",
+      "desc": "Aromatic hot tea infused with cinnamon and whole cloves",
+      "price": 35,
+      "cat": "Drinks",
+      "available": true,
+      "image": "/images/m9.jpg"
+    }
+  ],
+  "orders": [
+    {
+      "id": "j4u62yg",
+      "no": 2,
+      "name": "oncolo",
+      "phone": "0960277455",
+      "type": "delivery",
+      "address": "asco",
+      "note": "onco",
+      "items": [
+        {
+          "id": "m1",
+          "name": "Doro Wat",
+          "price": 420,
+          "qty": 1
+        }
+      ],
+      "total": 420,
+      "status": "cooking",
+      "at": "2026-12-09T13:43:36.210Z"
+    },
+    {
+      "id": "o52trd6",
+      "no": 3,
+      "name": "oncolo",
+      "phone": "0960277455",
+      "type": "pickup",
+      "address": "",
+      "note": "sero",
+      "items": [
+        {
+          "id": "m2",
+          "name": "Kitfo",
+          "price": 480,
+          "qty": 9
+        }
+      ],
+      "total": 4320,
+      "status": "cooking",
+      "at": "2026-12-09T17:14:17.635Z"
+    },
+    {
+      "id": "youblgf",
+      "no": 4,
+      "name": "oncolo",
+      "phone": "0960277455",
+      "type": "pickup",
+      "address": "",
+      "note": "sero",
+      "items": [
+        {
+          "id": "m4",
+          "name": "Yetsom Beyaynetu",
+          "price": 260,
+          "qty": 3
+        }
+      ],
+      "total": 780,
+      "status": "cooking",
+      "at": "2026-12-09T17:15:32.237Z"
+    },
+    {
+      "id": "p2hmja4",
+      "no": 5,
+      "name": "oncolo",
+      "phone": "0960277455",
+      "type": "pickup",
+      "address": "",
+      "note": "mitimata",
+      "items": [
+        {
+          "id": "m1",
+          "name": "Doro Wat",
+          "price": 420,
+          "qty": 3
+        }
+      ],
+      "total": 1260,
+      "status": "cancelled",
+      "at": "2026-12-09T17:50:21.629Z"
+    }
+  ],
+  "settings": {
+    "isOpen": true,
+    "closedMessage": "We are temporarily closed for online orders. Please check back soon.",
+    "deliveryEnabled": true,
+    "deliveryFee": 0,
+    "prepMinutes": 25,
+    "hours": "Mon–Sun, 8:00 AM – 10:00 PM",
+    "address": "Bole Road, Addis Ababa",
+    "phone": "+251960277455",
+    "banner": ""
+  },
+  "admin": {
+    "username": "oncolo",
+    "displayName": "Admin",
+    "role": "Store Manager",
+    "avatar": "/images/uploads/dish-1796910064845-sezml.png",
+    "passwordHash": ""
+  }
+}
