@@ -1,7 +1,7 @@
 import { Noto_Serif_Ethiopic, Noto_Serif, Noto_Sans } from "next/font/google";
 import "./globals.css";
 
-const ethiopic = Noto_Serif_Ethiopic({ subsets: ["ethiopic", "latin"], weight: ["400", "800"], variable: "--ethiopic" });
+const ethiopic = Noto_Serif_Ethiopic({ subsets: ["ethiopic"], weight: ["400", "700"], variable: "--ethiopic", display: "swap", preload: false });
 const serif = Noto_Serif({ subsets: ["latin"], weight: ["400", "700", "800"], variable: "--serif" });
 const sans = Noto_Sans({ subsets: ["latin"], weight: ["400", "500", "600", "700"], variable: "--sans" });
 
