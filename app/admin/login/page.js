@@ -60,7 +60,6 @@ export default function Login() {
       <form onSubmit={go} className="login-card">
         <img src="/images/logo/logo-tight.png" alt="Gursha logo" className="login-logo" />
         <h1>Admin Portal</h1>
-        <p className="login-sub">Sign in with your username and password to manage Gursha.</p>
 
         <label>
           Username
