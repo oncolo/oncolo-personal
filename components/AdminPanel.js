@@ -37,6 +37,8 @@ import {
   IconUsers,
   IconVolumeOff,
   IconVolumeOn,
+  IconThumbUp,
+  IconThumbDown,
 } from "@/components/Icons";
 
 const STATUS_META = {
@@ -120,6 +122,36 @@ function Sparkline({ points = [18, 28, 22, 36, 30, 44, 40] }) {
     <svg className="kpi-spark" viewBox={`0 0 ${w} ${h}`} aria-hidden="true">
       <polyline fill="none" stroke="rgba(255,255,255,0.75)" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" points={coords} />
     </svg>
+  );
+}
+
+function ReactionsSummary({ menu }) {
+  const [data, setData] = useState([]);
+  useEffect(() => {
+    if (!menu.length) return;
+    Promise.all(menu.map((m) => fetch(`/api/reactions?menu_id=${m.id}`).then((r) => r.json()).then((d) => ({ ...d, name: m.name, image: m.image }))))
+      .then((results) => setData(results.filter((r) => r.likes > 0 || r.dislikes > 0).sort((a, b) => b.likes - a.likes)));
+  }, [menu]);
+
+  if (!data.length) return <p className="adm-empty" style={{padding:"1rem"}}>No reactions yet.</p>;
+  return (
+    <div className="reactions-summary-grid">
+      {data.map((d) => (
+        <div key={d.name} className="reaction-summary-row">
+          <img src={d.image || "/images/bg-1.jpg"} alt={d.name} />
+          <div className="reaction-summary-info">
+            <strong>{d.name}</strong>
+            <div className="reaction-summary-counts">
+              <span className="rscount like"><IconThumbUp size={13} /> {d.likes}</span>
+              <span className="rscount dislike"><IconThumbDown size={13} /> {d.dislikes}</span>
+            </div>
+          </div>
+          <div className="reaction-bar-wrap">
+            <div className="reaction-bar like" style={{width: `${Math.round((d.likes / Math.max(1, d.likes + d.dislikes)) * 100)}%`}} />
+          </div>
+        </div>
+      ))}
+    </div>
   );
 }
 
@@ -1944,17 +1976,36 @@ export default function Panel({ adminUser = "admin" }) {
           {/* REVIEWS TAB */}
           {tab === "reviews" && (
             <section className="adm-panel">
+              {/* Reactions Summary */}
               <div className="dash-box">
                 <div className="dash-box-head">
                   <div>
-                    <h2>Customer Reviews</h2>
-                    <small>{allReviews.length} total reviews from customers</small>
+                    <h2>Most Liked &amp; Disliked Dishes</h2>
+                    <small>Based on customer reactions</small>
+                  </div>
+                </div>
+                {(() => {
+                  const reactionMap = {};
+                  allReviews.forEach((rv) => {
+                    if (!reactionMap[rv.menu_name]) reactionMap[rv.menu_name] = { name: rv.menu_name, reviews: 0 };
+                    reactionMap[rv.menu_name].reviews += 1;
+                  });
+                  return null;
+                })()}
+                <ReactionsSummary menu={menu} />
+              </div>
+
+              {/* Reviews List */}
+              <div className="dash-box">
+                <div className="dash-box-head">
+                  <div>
+                    <h2>Customer Messages</h2>
+                    <small>{allReviews.length} total reviews</small>
                   </div>
                   <button type="button" className="adm-icon-btn" onClick={() => {
-                    setReviewsLoaded(false);
                     fetch("/api/reviews?all=1").then((r) => r.json()).then((d) => { setAllReviews(d); setReviewsLoaded(true); });
                   }}>
-                    Refresh
+                    <IconRefresh size={15} /> Refresh
                   </button>
                 </div>
                 {allReviews.length === 0 ? (
@@ -1964,11 +2015,11 @@ export default function Panel({ adminUser = "admin" }) {
                     {allReviews.map((rv) => (
                       <div key={rv.id} className="review-admin-row">
                         <div className="review-admin-meta">
-                          <strong>{rv.menu_name}</strong>
+                          <span className="review-dish-tag">{rv.menu_name}</span>
                           <small>{new Date(rv.at).toLocaleDateString("en-US", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })}</small>
                         </div>
                         <p>{rv.body}</p>
-                        <button type="button" className="adm-danger-icon" title="Delete review" onClick={async () => {
+                        <button type="button" className="adm-danger-icon" title="Delete" onClick={async () => {
                           await fetch(`/api/reviews?id=${rv.id}`, { method: "DELETE" });
                           setAllReviews((prev) => prev.filter((r) => r.id !== rv.id));
                           notify("Review deleted");

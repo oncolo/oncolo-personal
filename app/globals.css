@@ -3531,3 +3531,74 @@ input {
   top: 50%;
   transform: translateY(-50%);
 }
+
+/* Admin Reactions Summary */
+.reactions-summary-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.reaction-summary-row {
+  display: grid;
+  grid-template-columns: 3rem 1fr 8rem;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 0.6rem 0.75rem;
+  background: var(--bone);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.reaction-summary-row img {
+  width: 3rem;
+  height: 2.4rem;
+  border-radius: 8px;
+  object-fit: cover;
+}
+
+.reaction-summary-info strong {
+  display: block;
+  font-size: 0.92rem;
+}
+
+.reaction-summary-counts {
+  display: flex;
+  gap: 0.75rem;
+  margin-top: 0.2rem;
+}
+
+.rscount {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.rscount.like { color: #0e6b40; }
+.rscount.dislike { color: var(--berbere); }
+
+.reaction-bar-wrap {
+  height: 0.5rem;
+  background: #fbe8e6;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.reaction-bar.like {
+  height: 100%;
+  background: #0e8f5b;
+  border-radius: 999px;
+  transition: width 0.4s ease;
+}
+
+.review-dish-tag {
+  display: inline-block;
+  background: var(--green);
+  color: var(--bone);
+  font-size: 0.76rem;
+  font-weight: 700;
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+}
