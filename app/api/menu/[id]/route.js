@@ -3,7 +3,7 @@ import { db } from "@/lib/db";
 import { isAdmin } from "@/lib/auth";
 
 export async function PUT(req, { params }) {
-  if (!isAdmin()) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!await isAdmin(req)) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const b = await req.json();
   const patch = {
     name: (b.name || "").trim(),
@@ -19,8 +19,8 @@ export async function PUT(req, { params }) {
   return NextResponse.json({ ok: true });
 }
 
-export async function DELETE(_, { params }) {
-  if (!isAdmin()) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+export async function DELETE(req, { params }) {
+  if (!await isAdmin(req)) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const { error } = await db.menuDelete(params.id);
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
   return NextResponse.json({ ok: true });

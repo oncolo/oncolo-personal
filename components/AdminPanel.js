@@ -39,6 +39,8 @@ import {
   IconVolumeOn,
   IconThumbUp,
   IconThumbDown,
+  IconMoon,
+  IconSun,
 } from "@/components/Icons";
 
 const STATUS_META = {
@@ -118,9 +120,13 @@ function Sparkline({ points = [18, 28, 22, 36, 30, 44, 40] }) {
       return `${x.toFixed(1)},${y.toFixed(1)}`;
     })
     .join(" ");
+  const d = coords.split(" ").reduce((acc, pt, i) => {
+    const [x, y] = pt.split(",");
+    return acc + (i === 0 ? `M${x},${y}` : ` L${x},${y}`);
+  }, "");
   return (
     <svg className="kpi-spark" viewBox={`0 0 ${w} ${h}`} aria-hidden="true">
-      <polyline fill="none" stroke="rgba(255,255,255,0.75)" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" points={coords} />
+      <path d={d} fill="none" stroke="rgba(255,255,255,0.75)" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }
@@ -151,6 +157,7 @@ export default function Panel({ adminUser = "admin" }) {
 
   const [loading, setLoading] = useState(true);
   const [soundOn, setSoundOn] = useState(true);
+  const [darkMode, setDarkMode] = useState(false);
   const [toast, setToast] = useState("");
   const [globalSearch, setGlobalSearch] = useState("");
   const prevNewCount = useRef(null);
@@ -159,6 +166,8 @@ export default function Panel({ adminUser = "admin" }) {
   const [allReviews, setAllReviews] = useState([]);
   const [reviewsLoaded, setReviewsLoaded] = useState(false);
   const [allReactions, setAllReactions] = useState({});
+  const [newReviewCount, setNewReviewCount] = useState(0);
+  const prevReviewCount = useRef(0);
 
   // Order filters
   const [orderStatus, setOrderStatus] = useState("all");
@@ -224,6 +233,23 @@ export default function Panel({ adminUser = "admin" }) {
           if (soundOn) playChime();
         }
         prevNewCount.current = newCnt;
+
+        // Check for new reviews
+        if (tab !== "reviews") {
+          try {
+            const rv = await fetch("/api/reviews?all=1");
+            if (rv.ok) {
+              const rvData = await rv.json();
+              if (prevReviewCount.current > 0 && rvData.length > prevReviewCount.current) {
+                const diff = rvData.length - prevReviewCount.current;
+                setNewReviewCount((c) => c + diff);
+                notify(`New review received!`);
+                if (soundOn) playChime();
+              }
+              prevReviewCount.current = rvData.length;
+            }
+          } catch { /* ignore */ }
+        }
         setOrders(oData);
         setMenu(mData);
         setSettings(sData);
@@ -260,8 +286,9 @@ export default function Panel({ adminUser = "admin" }) {
       setProfileForm(profile);
       setPwMsg({ type: "", text: "" });
     }
-    if (next === "reviews" && !reviewsLoaded) {
-      fetch("/api/reviews?all=1").then((r) => r.json()).then((d) => { setAllReviews(d); setReviewsLoaded(true); });
+    if (next === "reviews") {
+      setNewReviewCount(0);
+      fetch("/api/reviews?all=1").then((r) => r.json()).then((d) => { setAllReviews(d); setReviewsLoaded(true); prevReviewCount.current = d.length; });
       // load reactions for all menu items
       Promise.all(
         menu.map((m) => fetch(`/api/reactions?menu_id=${m.id}`).then((r) => r.json()).then((d) => [m.id, d]))
@@ -754,7 +781,7 @@ export default function Panel({ adminUser = "admin" }) {
   });
 
   return (
-    <div className={`dash-layout ${sidebarCollapsed ? "collapsed" : ""}`}>
+    <div className={`dash-layout ${sidebarCollapsed ? "collapsed" : ""} ${darkMode ? "dark" : ""}`}>
       {sidebarOpen && <div className="dash-backdrop" onClick={() => setSidebarOpen(false)} />}
 
       {/* Left Sidebar */}
@@ -798,6 +825,10 @@ export default function Panel({ adminUser = "admin" }) {
             <IconFile size={18} />
             <span className="nav-label">Reports</span>
           </button>
+          <button type="button" aria-current={tab === "tax" ? "page" : undefined} onClick={() => switchTab("tax")} title="Tax Report">
+            <IconFile size={18} />
+            <span className="nav-label">Tax Report</span>
+          </button>
           <button type="button" aria-current={tab === "settings" ? "page" : undefined} onClick={() => switchTab("settings")} title="Store Settings">
             <IconSettings size={18} />
             <span className="nav-label">Store Settings</span>
@@ -809,6 +840,7 @@ export default function Panel({ adminUser = "admin" }) {
           <button type="button" aria-current={tab === "reviews" ? "page" : undefined} onClick={() => switchTab("reviews")} title="Customer Reviews">
             <IconStar size={18} />
             <span className="nav-label">Reviews</span>
+            {newReviewCount > 0 && <span className="side-badge hot">{newReviewCount}</span>}
           </button>
         </nav>
 
@@ -892,6 +924,16 @@ export default function Panel({ adminUser = "admin" }) {
               aria-label="Toggle order sound"
             >
               {soundOn ? <IconVolumeOn size={18} /> : <IconVolumeOff size={18} />}
+            </button>
+
+            <button
+              type="button"
+              className="hdr-icon-btn"
+              onClick={() => setDarkMode((d) => !d)}
+              title={darkMode ? "Switch to Light Mode" : "Switch to Dark Mode"}
+              aria-label="Toggle dark mode"
+            >
+              {darkMode ? <IconSun size={18} /> : <IconMoon size={18} />}
             </button>
 
             <button type="button" className="hdr-icon-btn" onClick={() => load(false)} title="Refresh data" aria-label="Refresh data">
@@ -1003,8 +1045,8 @@ export default function Panel({ adminUser = "admin" }) {
                           const y = H - padY - (s.val / maxVal) * (H - padY * 2);
                           return { ...s, x, y };
                         });
-                        const lineStr = pts.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
-                        const areaStr = `${pts[0].x.toFixed(1)},${H - padY} ${lineStr} ${pts[pts.length - 1].x.toFixed(1)},${H - padY}`;
+                        const linePath = pts.map((p, i) => `${i === 0 ? "M" : "L"}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
+                        const areaPath = `${linePath} L${pts[pts.length-1].x.toFixed(1)},${H-padY} L${pts[0].x.toFixed(1)},${H-padY} Z`;
                         return (
                           <svg viewBox={`0 0 ${W} ${H}`} className="trend-svg">
                             <defs>
@@ -1015,10 +1057,10 @@ export default function Panel({ adminUser = "admin" }) {
                             </defs>
                             {[0.25, 0.5, 0.75, 1].map((g) => {
                               const y = H - padY - g * (H - padY * 2);
-                              return <line key={g} x1={padX} y1={y} x2={W - padX} y2={y} stroke="#ebe6da" strokeDasharray="3 3" />;
+                              return <path key={g} d={`M${padX},${y.toFixed(1)} L${W-padX},${y.toFixed(1)}`} stroke="#ebe6da" strokeDasharray="3 3" fill="none" />;
                             })}
-                            <polygon points={areaStr} fill="url(#trendArea)" />
-                            <polyline fill="none" stroke="#0e8f5b" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" points={lineStr} />
+                            <path d={areaPath} fill="url(#trendArea)" />
+                            <path d={linePath} fill="none" stroke="#0e8f5b" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
                             {pts.map((p) => (
                               <g key={p.label}>
                                 <circle cx={p.x} cy={p.y} r="4.5" fill="#fff" stroke="#0e8f5b" strokeWidth="2.5" />
@@ -1637,6 +1679,95 @@ export default function Panel({ adminUser = "admin" }) {
             </section>
           )}
 
+          {/* TAX REPORT TAB */}
+          {tab === "tax" && (
+            <section className="adm-panel">
+              <div className="dash-box">
+                <div className="dash-box-head">
+                  <div>
+                    <h2>ERCA Tax Report</h2>
+                    <small>Ethiopian Revenue and Customs Authority — VAT · TOT · Schedule C</small>
+                  </div>
+                </div>
+
+                <div className="seg-compact" style={{ marginBottom: "1rem", flexWrap: "wrap", display: "inline-flex" }}>
+                  {[
+                    { label: "1 Month", months: 1 },
+                    { label: "3 Months", months: 3 },
+                    { label: "6 Months", months: 6 },
+                    { label: "1 Year", months: 12 },
+                    { label: "All Time", months: 0 },
+                  ].map(({ label, months }) => {
+                    const isActive = (() => {
+                      if (months === 0) return !repFrom && !repTo;
+                      const from = new Date(); from.setMonth(from.getMonth() - months);
+                      return repFrom === from.toISOString().slice(0, 10);
+                    })();
+                    return (
+                      <button
+                        key={label}
+                        type="button"
+                        aria-pressed={isActive}
+                        onClick={() => {
+                          if (months === 0) { setRepFrom(""); setRepTo(""); }
+                          else {
+                            const from = new Date(); from.setMonth(from.getMonth() - months);
+                            setRepFrom(from.toISOString().slice(0, 10));
+                            setRepTo(new Date().toISOString().slice(0, 10));
+                          }
+                        }}
+                      >
+                        {label}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="rep-filters">
+                  <label>
+                    From Date
+                    <input type="date" value={repFrom} onChange={(e) => setRepFrom(e.target.value)} />
+                  </label>
+                  <label>
+                    To Date
+                    <input type="date" value={repTo} onChange={(e) => setRepTo(e.target.value)} />
+                  </label>
+                </div>
+
+                {/* Live tax preview */}
+                <div className="rep-sheet-kpis" style={{ marginBottom: "1.2rem" }}>
+                  <div>
+                    <small>Period: {repFrom || "All"} — {repTo || "Now"}</small>
+                    <b>{reportFilteredOrders.filter(o => o.status !== "cancelled").length} Orders</b>
+                  </div>
+                  <div>
+                    <small>VAT (15/115)</small>
+                    <b style={{ color: "#a62b1f" }}>{Math.round(reportGross * 15 / 115).toLocaleString()} ETB</b>
+                  </div>
+                  <div>
+                    <small>Sales Excl. VAT</small>
+                    <b>{Math.round(reportGross - reportGross * 15 / 115).toLocaleString()} ETB</b>
+                  </div>
+                  <div>
+                    <small>TOT (2%)</small>
+                    <b style={{ color: "#a62b1f" }}>{Math.round((reportGross - reportGross * 15 / 115) * 0.02).toLocaleString()} ETB</b>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  className="btn"
+                  onClick={() => downloadReport("tax")}
+                  disabled={Boolean(downloadingFmt)}
+                  style={{ width: "100%" }}
+                >
+                  <IconDownload size={16} />
+                  {downloadingFmt === "tax" ? "Generating..." : "Download ERCA Tax Report (XLSX)"}
+                </button>
+              </div>
+            </section>
+          )}
+
           {/* REPORTS TAB */}
           {tab === "reports" && (
             <section className="adm-panel">
@@ -1751,6 +1882,20 @@ export default function Panel({ adminUser = "admin" }) {
                     </div>
                     <strong>{downloadingFmt === "json" ? "Generating..." : "JSON Template"}</strong>
                     <small>Structured JSON report &amp; KPI payload</small>
+                  </button>
+
+                  <button
+                    type="button"
+                    className="rep-card tx"
+                    onClick={() => downloadReport("tax")}
+                    disabled={Boolean(downloadingFmt)}
+                  >
+                    <div className="rep-card-top">
+                      <span className="rep-ext">TAX</span>
+                      <IconDownload size={16} />
+                    </div>
+                    <strong>{downloadingFmt === "tax" ? "Generating..." : "Tax Report (XLSX)"}</strong>
+                    <small>VAT 15% &amp; Withholding Tax 2% — per order &amp; summary</small>
                   </button>
                 </div>
               </div>
@@ -1953,7 +2098,7 @@ export default function Panel({ adminUser = "admin" }) {
             <section className="adm-panel">
               <div className="dash-box">
                 <div className="dash-box-head">
-                  <div><h2>የተወደዱ ምግቦች</h2><small>በደንበኞች reactions ላይ ተመስርቶ</small></div>
+                  <div><h2>Most Liked Dishes</h2><small>Based on customer reactions</small></div>
                 </div>
                 <div className="reactions-summary-grid">
                   {menu
@@ -1987,7 +2132,7 @@ export default function Panel({ adminUser = "admin" }) {
 
               <div className="dash-box">
                 <div className="dash-box-head">
-                  <div><h2>የደንበኞች መልዕክቶች</h2><small>{allReviews.length} reviews</small></div>
+                  <div><h2>Customer Reviews</h2><small>{allReviews.length} reviews</small></div>
                   <button type="button" className="adm-icon-btn" onClick={() =>
                     fetch("/api/reviews?all=1").then((r) => r.json()).then(setAllReviews)
                   }><IconRefresh size={15} /> Refresh</button>

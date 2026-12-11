@@ -5,8 +5,8 @@ import { getAdmin, hashPassword, sign, verifyPassword } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 
-export async function GET() {
-  const session = getAdmin();
+export async function GET(req) {
+  const session = await getAdmin(req);
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const { admin } = await read();
   return NextResponse.json({
@@ -18,7 +18,7 @@ export async function GET() {
 }
 
 export async function PUT(req) {
-  const session = getAdmin();
+  const session = await getAdmin(req);
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const body = await req.json();
   const { admin } = await read();

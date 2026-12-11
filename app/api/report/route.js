@@ -797,8 +797,209 @@ module.exports = { ...report, printReport };
 `;
 }
 
+// ── Ethiopian ERCA Tax Rules ─────────────────────────────────────────────────
+// VAT is INCLUSIVE in price: VAT portion = gross × 15/115
+// TOT (Turnover Tax) for non-VAT-registered: 2% on goods sales
+// Business Income Tax (Schedule C) — progressive annual bands (ETB)
+const ET_VAT_INCLUSIVE_RATE = 15 / 115; // extract VAT from VAT-inclusive price
+const ET_TOT_RATE = 0.02;               // Turnover Tax (non-VAT registered)
+const ET_PROFIT_BANDS = [
+  { max: 7_200,   rate: 0.00, deduction: 0 },
+  { max: 19_800,  rate: 0.10, deduction: 720 },
+  { max: 38_400,  rate: 0.15, deduction: 1_710 },
+  { max: 63_000,  rate: 0.20, deduction: 3_630 },
+  { max: 93_600,  rate: 0.25, deduction: 6_780 },
+  { max: 130_800, rate: 0.30, deduction: 11_460 },
+  { max: Infinity, rate: 0.35, deduction: 18_000 },
+];
+
+function etProfitTax(annualProfit) {
+  const band = ET_PROFIT_BANDS.find((b) => annualProfit <= b.max);
+  return Math.max(0, Math.round((annualProfit * band.rate - band.deduction) * 100) / 100);
+}
+
+function r2(n) { return Math.round(n * 100) / 100; }
+
+async function buildTaxExcel(report) {
+  const wb = new ExcelJS.Workbook();
+  wb.creator = "Gursha Admin Console";
+  wb.created = new Date();
+
+  const heroLogoBuf = await loadLogoBuffer("logo-hero.png");
+  const logoId = heroLogoBuf ? wb.addImage({ buffer: heroLogoBuf, extension: "png" }) : null;
+
+  const FMT  = '#,##0.00" ETB"';
+  const FMT0 = '#,##0" ETB"';
+  const hdr = {
+    font: { bold: true, color: { argb: "FFFFFFFF" }, size: 10.5 },
+    fill: { type: "pattern", pattern: "solid", fgColor: { argb: "FF0E2F25" } },
+    alignment: { vertical: "middle", horizontal: "left" },
+  };
+  const gold = {
+    font: { bold: true, color: { argb: "FF0E2F25" }, size: 10.5 },
+    fill: { type: "pattern", pattern: "solid", fgColor: { argb: "FFF0B429" } },
+    alignment: { vertical: "middle", horizontal: "left" },
+  };
+  const red = { font: { bold: true, size: 11, color: { argb: "FFA62B1F" } } };
+
+  const grossInclVAT = report.summary.grossSales;          // VAT-inclusive total
+  const vatAmount    = r2(grossInclVAT * ET_VAT_INCLUSIVE_RATE); // 15/115
+  const netExclVAT   = r2(grossInclVAT - vatAmount);       // taxable turnover
+  const totAmount    = r2(netExclVAT * ET_TOT_RATE);       // TOT (if not VAT-reg)
+  // Estimated annual profit = net revenue (simplified; no expense deduction here)
+  const profitTax    = etProfitTax(netExclVAT);
+
+  // ── Sheet 1: ERCA Tax Summary ─────────────────────────────────────────────
+  const ws1 = wb.addWorksheet("ERCA Tax Summary");
+  ws1.columns = [{ width: 40 }, { width: 18 }, { width: 22 }, { width: 22 }, { width: 30 }];
+  addExcelLetterhead(ws1, wb, logoId, 5, "ERCA TAX DECLARATION REPORT — ኢ.ር.ጉ.ባ", report);
+
+  // Authority info row
+  ws1.mergeCells("A5:E5");
+  const authCell = ws1.getCell("A5");
+  authCell.value = "Ethiopian Revenue and Customs Authority (ERCA) — የኢትዮጵያ ገቢዎች እና ጉምሩክ ባለስልጣን | Proclamation No. 285/2002 (VAT) & 286/2002 (TOT)";
+  authCell.font = { italic: true, size: 9, color: { argb: "FF5D6A63" } };
+  authCell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFF6F4EE" } };
+  authCell.alignment = { vertical: "middle", horizontal: "left", indent: 1 };
+  ws1.getRow(5).height = 18;
+  ws1.addRow([]); // spacer
+
+  const h1 = ws1.addRow(["የታክስ አይነት (Tax Type)", "ተመን (Rate)", "መሰረት (Base ETB)", "መጠን (Amount ETB)", "ማስታወሻ (Note)"]);
+  h1.eachCell((c) => Object.assign(c, hdr));
+  h1.height = 26;
+
+  const rows1 = [
+    ["ጠቅላላ ሽያጭ — Gross Sales (VAT Inclusive)",  "—",        grossInclVAT, grossInclVAT, "ሁሉም ያልተሰረዙ ትዕዛዞች"],
+    ["ተጨማሪ እሴት ታክስ — VAT (Output Tax)",         "15/115",   grossInclVAT, vatAmount,   "ዋጋ ውስጥ ተካቷል (Inclusive)"],
+    ["ታክስ ሳይካተት ሽያጭ — Net Sales (Excl. VAT)",   "—",        grossInclVAT, netExclVAT,  "= Gross − VAT"],
+    ["የሽያጭ ታክስ — Turnover Tax (TOT)",            "2%",       netExclVAT,   totAmount,   "ለ VAT ያልተመዘገቡ ብቻ"],
+    ["የንግድ ገቢ ታክስ — Business Income Tax (Est.)", "Schedule C", netExclVAT, profitTax,   "ዓመታዊ ትርፍ ላይ ተሰልቷል"],
+  ];
+
+  rows1.forEach((r, idx) => {
+    const row = ws1.addRow(r);
+    row.height = 23;
+    styleRangeBorder(row, 1, 5, idx % 2 === 1 ? "FFF6F4EE" : null);
+    row.getCell(3).numFmt = FMT;
+    row.getCell(4).numFmt = FMT;
+    if (idx === 1 || idx === 4) Object.assign(row, red);
+  });
+
+  // VAT payable summary box
+  ws1.addRow([]);
+  const vatBox = ws1.addRow(["ለ ERCA የሚከፈል VAT — Net VAT Payable", "", "", vatAmount, "Output VAT (Input VAT ካለ ይቀነሳል)"]);
+  vatBox.eachCell((c) => Object.assign(c, gold));
+  vatBox.getCell(4).numFmt = FMT;
+  vatBox.height = 26;
+
+  // ── Schedule C bands reference ────────────────────────────────────────────
+  ws1.addRow([]);
+  const bh = ws1.addRow(["Schedule C — የንግድ ገቢ ታክስ ደረጃዎች (Annual Profit Bands)", "", "", "", ""]);
+  bh.eachCell((c) => Object.assign(c, hdr));
+  bh.height = 22;
+  ws1.mergeCells(`A${bh.number}:E${bh.number}`);
+
+  const bandHdr = ws1.addRow(["ዝቅተኛ (From ETB)", "ከፍተኛ (To ETB)", "ተመን (Rate)", "ቅናሽ (Deduction ETB)", "ማስታወሻ"]);
+  bandHdr.eachCell((c) => Object.assign(c, gold));
+  bandHdr.height = 22;
+
+  const bandData = [
+    ["0", "7,200", "0%", "0", "ነፃ"],
+    ["7,201", "19,800", "10%", "720", ""],
+    ["19,801", "38,400", "15%", "1,710", ""],
+    ["38,401", "63,000", "20%", "3,630", ""],
+    ["63,001", "93,600", "25%", "6,780", ""],
+    ["93,601", "130,800", "30%", "11,460", ""],
+    ["130,801", "ከዚያ በላይ", "35%", "18,000", "ከፍተኛ ደረጃ"],
+  ];
+  bandData.forEach((r, idx) => {
+    const row = ws1.addRow(r);
+    row.height = 20;
+    styleRangeBorder(row, 1, 5, idx % 2 === 1 ? "FFF6F4EE" : null);
+    // highlight the applicable band
+    if (netExclVAT <= [7200,19800,38400,63000,93600,130800,Infinity][idx]) {
+      if (idx === 0 || netExclVAT > [0,7200,19800,38400,63000,93600][idx]) {
+        row.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFDF3D7" } };
+      }
+    }
+  });
+
+  ws1.addRow([]);
+  const sig = ws1.addRow(["", `ያዘጋጀው: ${report.meta.preparedBy}`, "ፊርማ: ________________", "ያረጋገጠው: ________________", `ቀን: ${new Date().toLocaleDateString("am-ET")}`]);
+  sig.height = 24;
+  sig.font = { bold: true, size: 9.5, color: { argb: "FF0E2F25" } };
+
+  // ── Sheet 2: Per-Order VAT Breakdown ─────────────────────────────────────
+  const ws2 = wb.addWorksheet("Per-Order VAT");
+  ws2.columns = [
+    { width: 10 }, { width: 20 }, { width: 18 }, { width: 13 },
+    { width: 12 }, { width: 18 }, { width: 18 }, { width: 18 },
+  ];
+  addExcelLetterhead(ws2, wb, logoId, 8, "PER-ORDER VAT BREAKDOWN — ለእያንዳንዱ ትዕዛዝ VAT", report);
+
+  const oh = ws2.addRow(["ትዕዛዝ #", "ቀን", "ደንበኛ", "አይነት", "ሁኔታ", "ጠቅላላ (Incl. VAT)", "VAT (15/115)", "ያለ VAT ሽያጭ"]);
+  oh.eachCell((c) => Object.assign(c, hdr));
+  oh.height = 26;
+
+  let tGross = 0, tVat = 0, tNet = 0;
+  report.orders
+    .filter((o) => o.status !== "cancelled")
+    .forEach((o, idx) => {
+      const vat = r2(o.total * ET_VAT_INCLUSIVE_RATE);
+      const net = r2(o.total - vat);
+      tGross += o.total; tVat += vat; tNet += net;
+      const row = ws2.addRow([
+        `#${o.no}`,
+        new Date(o.at).toLocaleDateString("am-ET"),
+        o.name,
+        o.type === "delivery" ? "ማድረስ" : "መውሰድ",
+        o.status === "done" ? "ተጠናቋል" : o.status === "cancelled" ? "ተሰርዟል" : o.status,
+        o.total, vat, net,
+      ]);
+      row.height = 21;
+      styleRangeBorder(row, 1, 8, idx % 2 === 1 ? "FFF6F4EE" : null);
+      [6, 7, 8].forEach((col) => (row.getCell(col).numFmt = FMT));
+    });
+
+  const tot2 = ws2.addRow(["ድምር", "", "", "", "", tGross, tVat, tNet]);
+  tot2.eachCell((c) => Object.assign(c, gold));
+  [6, 7, 8].forEach((col) => (tot2.getCell(col).numFmt = FMT));
+  tot2.height = 26;
+
+  // ── Sheet 3: TOT Declaration (for non-VAT-registered) ────────────────────
+  const ws3 = wb.addWorksheet("TOT Declaration");
+  ws3.columns = [{ width: 38 }, { width: 18 }, { width: 22 }, { width: 22 }, { width: 28 }];
+  addExcelLetterhead(ws3, wb, logoId, 5, "TURNOVER TAX (TOT) — የሽያጭ ታክስ ማስታወቂያ", report);
+
+  const th = ws3.addRow(["ዝርዝር", "ተመን", "መሰረት (ETB)", "ታክስ (ETB)", "ማስታወሻ"]);
+  th.eachCell((c) => Object.assign(c, hdr));
+  th.height = 26;
+
+  const totRows = [
+    ["ጠቅላላ ሽያጭ (VAT ሳይካተት)", "—",  netExclVAT, netExclVAT, "ከ VAT ሪፓርት Sheet 1"],
+    ["የሽያጭ ታክስ — TOT (2% on goods)", "2%", netExclVAT, totAmount, "Proclamation 286/2002"],
+    ["ወርሃዊ TOT ክፍያ (÷12)", "—", r2(netExclVAT/12), r2(totAmount/12), "ለወር ሪፓርት"],
+  ];
+  totRows.forEach((r, idx) => {
+    const row = ws3.addRow(r);
+    row.height = 22;
+    styleRangeBorder(row, 1, 5, idx % 2 === 1 ? "FFF6F4EE" : null);
+    row.getCell(3).numFmt = FMT;
+    row.getCell(4).numFmt = FMT;
+    if (idx === 1) Object.assign(row, red);
+  });
+
+  ws3.addRow([]);
+  const note = ws3.addRow(["ማስታወሻ: TOT ለ VAT ያልተመዘገቡ ንግዶች ብቻ ነው። ዓመታዊ ሽያጭ ከ 500,000 ETB በላይ ከሆነ VAT ለ ERCA ይመዝገቡ።"]);
+  ws3.mergeCells(`A${note.number}:E${note.number}`);
+  note.font = { italic: true, size: 9, color: { argb: "FF5D6A63" } };
+  note.height = 18;
+
+  return Buffer.from(await wb.xlsx.writeBuffer());
+}
+
 export async function GET(req) {
-  const admin = getAdmin();
+  const admin = await getAdmin(req);
   if (!admin) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const { searchParams } = new URL(req.url);
@@ -851,6 +1052,16 @@ export async function GET(req) {
       headers: {
         "Content-Type": "application/json; charset=utf-8",
         "Content-Disposition": `attachment; filename="gursha-report-${stamp}.json"`,
+      },
+    });
+  }
+
+  if (format === "tax") {
+    const buf = await buildTaxExcel(report);
+    return new NextResponse(buf, {
+      headers: {
+        "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        "Content-Disposition": `attachment; filename="gursha-tax-report-${stamp}.xlsx"`,
       },
     });
   }

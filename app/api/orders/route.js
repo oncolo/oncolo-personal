@@ -6,8 +6,8 @@ const supabase = createClient("https://nangxwmjehrvvzpgzpye.supabase.co", "sb_pu
 
 export const dynamic = "force-dynamic";
 
-export async function GET() {
-  if (!isAdmin()) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+export async function GET(req) {
+  if (!await isAdmin(req)) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const { data } = await supabase.from("orders").select("*").order("at", { ascending: false });
   return NextResponse.json(data || []);
 }
@@ -64,7 +64,7 @@ export async function POST(req) {
 }
 
 export async function PATCH(req) {
-  if (!isAdmin()) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!await isAdmin(req)) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const { id, ...patch } = await req.json();
   const allowed = {};
   if (typeof patch.status === "string") allowed.status = patch.status;
@@ -75,7 +75,7 @@ export async function PATCH(req) {
 }
 
 export async function DELETE(req) {
-  if (!isAdmin()) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!await isAdmin(req)) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const { searchParams } = new URL(req.url);
   const id = searchParams.get("id");
   const clearStatus = searchParams.get("clear");

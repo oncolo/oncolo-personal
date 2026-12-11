@@ -10,7 +10,7 @@ export async function GET() {
 }
 
 export async function PUT(req) {
-  if (!isAdmin()) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!await isAdmin(req)) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const b = await req.json();
   const { settings } = await read();
   const next = {

@@ -9,7 +9,9 @@ export async function GET(req) {
   const { searchParams } = new URL(req.url);
   const menu_id = searchParams.get("menu_id");
   const all = searchParams.get("all");
-  if (all && isAdmin()) {
+  if (all) {
+    const admin = await isAdmin(req);
+    if (!admin) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     const { data } = await db.reviewsAll();
     return NextResponse.json(data || []);
   }
@@ -20,16 +22,18 @@ export async function GET(req) {
   return NextResponse.json([]);
 }
 
-// POST /api/reviews  — { menu_id, menu_name, body }
+// POST /api/reviews  — { menu_id, menu_name, body, rating }
 export async function POST(req) {
-  const { menu_id, menu_name, body } = await req.json();
+  const { menu_id, menu_name, body, rating } = await req.json();
   if (!menu_id || !body?.trim()) return NextResponse.json({ error: "Missing fields" }, { status: 400 });
   if (body.trim().length > 300) return NextResponse.json({ error: "Too long (max 300 chars)" }, { status: 400 });
+  const parsedRating = rating ? Math.min(5, Math.max(1, Number(rating))) : null;
   const { data, error } = await db.reviewInsert({
     id: Math.random().toString(36).slice(2) + Date.now().toString(36),
     menu_id,
     menu_name: menu_name || "",
     body: body.trim(),
+    rating: parsedRating,
   });
   if (error) {
     console.error("[reviews POST]", error);
@@ -40,7 +44,8 @@ export async function POST(req) {
 
 // DELETE /api/reviews?id=x  (admin only)
 export async function DELETE(req) {
-  if (!isAdmin()) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const admin = await isAdmin(req);
+  if (!admin) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const id = new URL(req.url).searchParams.get("id");
   await db.reviewDelete(id);
   return NextResponse.json({ ok: true });

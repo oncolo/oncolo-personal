@@ -58,7 +58,7 @@ export default function HeroBg({ variant = "hero", showControls = true }) {
       <div className="hero-scrim" aria-hidden="true" />
 
       {showControls && (
-        <div className="hero-controls" aria-label="Background image controls">
+        <div className="hero-controls" aria-label="Background image controls" suppressHydrationWarning>
           <span className="bg-caption">{SLIDES[idx].label}</span>
           <div className="bg-dots" role="tablist" aria-label="Background slides">
             {SLIDES.map((s, i) => (
