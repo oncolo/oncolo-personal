@@ -3,7 +3,7 @@ import Menu from "@/components/Menu";
 import HeroBg from "@/components/HeroBg";
 import AnchorLink from "@/components/AnchorLink";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 30;
 
 export default async function Home() {
   let menu, settings;
