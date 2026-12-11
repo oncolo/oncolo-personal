@@ -31,7 +31,10 @@ export async function POST(req) {
     menu_name: menu_name || "",
     body: body.trim(),
   });
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) {
+    console.error("[reviews POST]", error);
+    return NextResponse.json({ error: error.message }, { status: 500 });
+  }
   return NextResponse.json(data);
 }
 
