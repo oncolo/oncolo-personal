@@ -297,19 +297,17 @@ export default function Menu({ items, settings = {} }) {
 
                     <p className="card-desc">{i.desc}</p>
 
-                    {hydrated && (
-                      <div className="card-reactions">
-                        <button type="button" className={`react-btn like${reactions[i.id]?.userReaction === "like" ? " active" : ""}`} onClick={() => handleReaction(i, "like")} aria-label="Like">
-                          <IconThumbUp size={14} /> <span>{reactions[i.id]?.likes || 0}</span>
-                        </button>
-                        <button type="button" className={`react-btn dislike${reactions[i.id]?.userReaction === "dislike" ? " active" : ""}`} onClick={() => handleReaction(i, "dislike")} aria-label="Dislike">
-                          <IconThumbDown size={14} /> <span>{reactions[i.id]?.dislikes || 0}</span>
-                        </button>
-                        <button type="button" className="react-btn comment" onClick={() => openReviews(i)} aria-label="Reviews">
-                          <IconMessageCircle size={14} /> <span>Review</span>
-                        </button>
-                      </div>
-                    )}
+                    <div className="card-reactions" suppressHydrationWarning>
+                      <button type="button" className={`react-btn like${reactions[i.id]?.userReaction === "like" ? " active" : ""}`} onClick={() => handleReaction(i, "like")} aria-label="Like">
+                        <IconThumbUp size={14} /> <span>{reactions[i.id]?.likes || 0}</span>
+                      </button>
+                      <button type="button" className={`react-btn dislike${reactions[i.id]?.userReaction === "dislike" ? " active" : ""}`} onClick={() => handleReaction(i, "dislike")} aria-label="Dislike">
+                        <IconThumbDown size={14} /> <span>{reactions[i.id]?.dislikes || 0}</span>
+                      </button>
+                      <button type="button" className="react-btn comment" onClick={() => openReviews(i)} aria-label="Review">
+                        <IconMessageCircle size={14} /> <span>Review</span>
+                      </button>
+                    </div>
 
                     {i.available && (
                       <div className="card-actions">

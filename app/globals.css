@@ -3358,7 +3358,8 @@ input {
 .card-reactions {
   display: flex;
   gap: 0.4rem;
-  margin: 0.35rem 0;
+  margin: 0.4rem 0 0.5rem;
+  flex-wrap: wrap;
 }
 
 .react-btn {
@@ -3368,16 +3369,18 @@ input {
   border: 1.5px solid var(--line);
   background: var(--bone);
   border-radius: 999px;
-  padding: 0.28rem 0.7rem;
-  font-size: 0.84rem;
+  padding: 0.32rem 0.75rem;
+  font-size: 0.82rem;
   font-weight: 600;
   cursor: pointer;
+  color: var(--ink);
   transition: background 0.15s, border-color 0.15s, transform 0.1s;
+  white-space: nowrap;
 }
 
 .react-btn:hover {
   background: #eae4d6;
-  transform: scale(1.06);
+  transform: scale(1.05);
 }
 
 .react-btn.like.active {
@@ -3394,6 +3397,13 @@ input {
 
 .react-btn.comment {
   margin-left: auto;
+  border-color: var(--green);
+  color: var(--green);
+}
+
+.react-btn.comment:hover {
+  background: var(--green);
+  color: var(--bone);
 }
 
 /* Review Modal */
