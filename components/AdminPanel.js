@@ -125,36 +125,6 @@ function Sparkline({ points = [18, 28, 22, 36, 30, 44, 40] }) {
   );
 }
 
-function ReactionsSummary({ menu }) {
-  const [data, setData] = useState([]);
-  useEffect(() => {
-    if (!menu.length) return;
-    Promise.all(menu.map((m) => fetch(`/api/reactions?menu_id=${m.id}`).then((r) => r.json()).then((d) => ({ ...d, name: m.name, image: m.image }))))
-      .then((results) => setData(results.filter((r) => r.likes > 0 || r.dislikes > 0).sort((a, b) => b.likes - a.likes)));
-  }, [menu]);
-
-  if (!data.length) return <p className="adm-empty" style={{padding:"1rem"}}>No reactions yet.</p>;
-  return (
-    <div className="reactions-summary-grid">
-      {data.map((d) => (
-        <div key={d.name} className="reaction-summary-row">
-          <img src={d.image || "/images/bg-1.jpg"} alt={d.name} />
-          <div className="reaction-summary-info">
-            <strong>{d.name}</strong>
-            <div className="reaction-summary-counts">
-              <span className="rscount like"><IconThumbUp size={13} /> {d.likes}</span>
-              <span className="rscount dislike"><IconThumbDown size={13} /> {d.dislikes}</span>
-            </div>
-          </div>
-          <div className="reaction-bar-wrap">
-            <div className="reaction-bar like" style={{width: `${Math.round((d.likes / Math.max(1, d.likes + d.dislikes)) * 100)}%`}} />
-          </div>
-        </div>
-      ))}
-    </div>
-  );
-}
-
 export default function Panel({ adminUser = "admin" }) {
   const [tab, setTab] = useState("overview");
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -188,6 +158,7 @@ export default function Panel({ adminUser = "admin" }) {
 
   const [allReviews, setAllReviews] = useState([]);
   const [reviewsLoaded, setReviewsLoaded] = useState(false);
+  const [allReactions, setAllReactions] = useState({});
 
   // Order filters
   const [orderStatus, setOrderStatus] = useState("all");
@@ -291,6 +262,10 @@ export default function Panel({ adminUser = "admin" }) {
     }
     if (next === "reviews" && !reviewsLoaded) {
       fetch("/api/reviews?all=1").then((r) => r.json()).then((d) => { setAllReviews(d); setReviewsLoaded(true); });
+      // load reactions for all menu items
+      Promise.all(
+        menu.map((m) => fetch(`/api/reactions?menu_id=${m.id}`).then((r) => r.json()).then((d) => [m.id, d]))
+      ).then((entries) => setAllReactions(Object.fromEntries(entries)));
     }
   };
 
@@ -1976,37 +1951,46 @@ export default function Panel({ adminUser = "admin" }) {
           {/* REVIEWS TAB */}
           {tab === "reviews" && (
             <section className="adm-panel">
-              {/* Reactions Summary */}
               <div className="dash-box">
                 <div className="dash-box-head">
-                  <div>
-                    <h2>Most Liked &amp; Disliked Dishes</h2>
-                    <small>Based on customer reactions</small>
-                  </div>
+                  <div><h2>የተወደዱ ምግቦች</h2><small>በደንበኞች reactions ላይ ተመስርቶ</small></div>
                 </div>
-                {(() => {
-                  const reactionMap = {};
-                  allReviews.forEach((rv) => {
-                    if (!reactionMap[rv.menu_name]) reactionMap[rv.menu_name] = { name: rv.menu_name, reviews: 0 };
-                    reactionMap[rv.menu_name].reviews += 1;
-                  });
-                  return null;
-                })()}
-                <ReactionsSummary menu={menu} />
+                <div className="reactions-summary-grid">
+                  {menu
+                    .map((m) => ({
+                      ...m,
+                      likes: allReactions[m.id]?.likes || 0,
+                      dislikes: allReactions[m.id]?.dislikes || 0,
+                    }))
+                    .filter((m) => m.likes > 0 || m.dislikes > 0)
+                    .sort((a, b) => b.likes - a.likes)
+                    .map((m) => (
+                      <div key={m.id} className="reaction-summary-row">
+                        <img src={m.image || "/images/bg-1.jpg"} alt={m.name} />
+                        <div className="reaction-summary-info">
+                          <strong>{m.name}</strong>
+                          <div className="reaction-summary-counts">
+                            <span className="rscount like"><IconThumbUp size={13} /> {m.likes}</span>
+                            <span className="rscount dislike"><IconThumbDown size={13} /> {m.dislikes}</span>
+                          </div>
+                        </div>
+                        <div className="reaction-bar-wrap">
+                          <div className="reaction-bar like" style={{ width: `${Math.round((m.likes / Math.max(1, m.likes + m.dislikes)) * 100)}%` }} />
+                        </div>
+                      </div>
+                    ))}
+                  {menu.filter((m) => (allReactions[m.id]?.likes || 0) > 0 || (allReactions[m.id]?.dislikes || 0) > 0).length === 0 && (
+                    <p className="adm-empty">No reactions yet.</p>
+                  )}
+                </div>
               </div>
 
-              {/* Reviews List */}
               <div className="dash-box">
                 <div className="dash-box-head">
-                  <div>
-                    <h2>Customer Messages</h2>
-                    <small>{allReviews.length} total reviews</small>
-                  </div>
-                  <button type="button" className="adm-icon-btn" onClick={() => {
-                    fetch("/api/reviews?all=1").then((r) => r.json()).then((d) => { setAllReviews(d); setReviewsLoaded(true); });
-                  }}>
-                    <IconRefresh size={15} /> Refresh
-                  </button>
+                  <div><h2>የደንበኞች መልዕክቶች</h2><small>{allReviews.length} reviews</small></div>
+                  <button type="button" className="adm-icon-btn" onClick={() =>
+                    fetch("/api/reviews?all=1").then((r) => r.json()).then(setAllReviews)
+                  }><IconRefresh size={15} /> Refresh</button>
                 </div>
                 {allReviews.length === 0 ? (
                   <p className="adm-empty">No customer reviews yet.</p>
@@ -2023,9 +2007,7 @@ export default function Panel({ adminUser = "admin" }) {
                           await fetch(`/api/reviews?id=${rv.id}`, { method: "DELETE" });
                           setAllReviews((prev) => prev.filter((r) => r.id !== rv.id));
                           notify("Review deleted");
-                        }}>
-                          <IconTrash size={14} />
-                        </button>
+                        }}><IconTrash size={14} /></button>
                       </div>
                     ))}
                   </div>

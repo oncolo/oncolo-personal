@@ -298,35 +298,29 @@ export default function Menu({ items, settings = {} }) {
                     <p className="card-desc">{i.desc}</p>
 
                     {hydrated && (
-                    <div className="card-reactions">
-                      <button type="button" className={`react-btn like${reactions[i.id]?.userReaction === "like" ? " active" : ""}`} onClick={() => handleReaction(i, "like")} aria-label="Like">
-                        <IconThumbUp size={14} /> <span>{reactions[i.id]?.likes || 0}</span>
-                      </button>
-                      <button type="button" className={`react-btn dislike${reactions[i.id]?.userReaction === "dislike" ? " active" : ""}`} onClick={() => handleReaction(i, "dislike")} aria-label="Dislike">
-                        <IconThumbDown size={14} /> <span>{reactions[i.id]?.dislikes || 0}</span>
-                      </button>
-                      <button type="button" className="react-btn comment" onClick={() => openReviews(i)} aria-label="Reviews">
-                        <IconMessageCircle size={14} /> <span>Review</span>
-                      </button>
-                    </div>
+                      <div className="card-reactions">
+                        <button type="button" className={`react-btn like${reactions[i.id]?.userReaction === "like" ? " active" : ""}`} onClick={() => handleReaction(i, "like")} aria-label="Like">
+                          <IconThumbUp size={14} /> <span>{reactions[i.id]?.likes || 0}</span>
+                        </button>
+                        <button type="button" className={`react-btn dislike${reactions[i.id]?.userReaction === "dislike" ? " active" : ""}`} onClick={() => handleReaction(i, "dislike")} aria-label="Dislike">
+                          <IconThumbDown size={14} /> <span>{reactions[i.id]?.dislikes || 0}</span>
+                        </button>
+                        <button type="button" className="react-btn comment" onClick={() => openReviews(i)} aria-label="Reviews">
+                          <IconMessageCircle size={14} /> <span>Review</span>
+                        </button>
+                      </div>
                     )}
 
                     {i.available && (
                       <div className="card-actions">
                         {qty > 0 ? (
                           <div className="qty">
-                            <button type="button" aria-label={`Decrease ${i.name}`} onClick={() => updateQty(i, -1)}>
-                              −
-                            </button>
+                            <button type="button" aria-label={`Decrease ${i.name}`} onClick={() => updateQty(i, -1)}>−</button>
                             <span>{qty}</span>
-                            <button type="button" aria-label={`Increase ${i.name}`} onClick={() => updateQty(i, 1)}>
-                              +
-                            </button>
+                            <button type="button" aria-label={`Increase ${i.name}`} onClick={() => updateQty(i, 1)}>+</button>
                           </div>
                         ) : (
-                          <button type="button" className="add-btn" onClick={() => updateQty(i, 1)}>
-                            + Add to Cart
-                          </button>
+                          <button type="button" className="add-btn" onClick={() => updateQty(i, 1)}>+ Add to Cart</button>
                         )}
                         {qty > 0 && <span className="line-sub">{qty * i.price} ETB</span>}
                       </div>
