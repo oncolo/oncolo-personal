@@ -102,9 +102,7 @@ export default function Login() {
           {loading ? "Signing in..." : "Sign In"}
         </button>
 
-        <a href="/" className="login-back">
-          ← Back to Storefront
-        </a>
+
       </form>
     </main>
   );
