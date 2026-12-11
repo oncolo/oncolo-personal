@@ -154,6 +154,9 @@ export default function Panel({ adminUser = "admin" }) {
   const prevNewCount = useRef(null);
   const toastTimer = useRef(null);
 
+  const [allReviews, setAllReviews] = useState([]);
+  const [reviewsLoaded, setReviewsLoaded] = useState(false);
+
   // Order filters
   const [orderStatus, setOrderStatus] = useState("all");
   const [orderType, setOrderType] = useState("all");
@@ -253,6 +256,9 @@ export default function Panel({ adminUser = "admin" }) {
     if (next === "profile") {
       setProfileForm(profile);
       setPwMsg({ type: "", text: "" });
+    }
+    if (next === "reviews" && !reviewsLoaded) {
+      fetch("/api/reviews?all=1").then((r) => r.json()).then((d) => { setAllReviews(d); setReviewsLoaded(true); });
     }
   };
 
@@ -792,6 +798,10 @@ export default function Panel({ adminUser = "admin" }) {
           <button type="button" aria-current={tab === "profile" ? "page" : undefined} onClick={() => switchTab("profile")} title="Profile & Security">
             <IconShield size={18} />
             <span className="nav-label">Profile &amp; Security</span>
+          </button>
+          <button type="button" aria-current={tab === "reviews" ? "page" : undefined} onClick={() => switchTab("reviews")} title="Customer Reviews">
+            <IconStar size={18} />
+            <span className="nav-label">Reviews</span>
           </button>
         </nav>
 
@@ -1928,6 +1938,48 @@ export default function Panel({ adminUser = "admin" }) {
                   </button>
                 </div>
               </form>
+            </section>
+          )}
+
+          {/* REVIEWS TAB */}
+          {tab === "reviews" && (
+            <section className="adm-panel">
+              <div className="dash-box">
+                <div className="dash-box-head">
+                  <div>
+                    <h2>Customer Reviews</h2>
+                    <small>{allReviews.length} total reviews from customers</small>
+                  </div>
+                  <button type="button" className="adm-icon-btn" onClick={() => {
+                    setReviewsLoaded(false);
+                    fetch("/api/reviews?all=1").then((r) => r.json()).then((d) => { setAllReviews(d); setReviewsLoaded(true); });
+                  }}>
+                    Refresh
+                  </button>
+                </div>
+                {allReviews.length === 0 ? (
+                  <p className="adm-empty">No customer reviews yet.</p>
+                ) : (
+                  <div className="reviews-admin-list">
+                    {allReviews.map((rv) => (
+                      <div key={rv.id} className="review-admin-row">
+                        <div className="review-admin-meta">
+                          <strong>{rv.menu_name}</strong>
+                          <small>{new Date(rv.at).toLocaleDateString("en-US", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })}</small>
+                        </div>
+                        <p>{rv.body}</p>
+                        <button type="button" className="adm-danger-icon" title="Delete review" onClick={async () => {
+                          await fetch(`/api/reviews?id=${rv.id}`, { method: "DELETE" });
+                          setAllReviews((prev) => prev.filter((r) => r.id !== rv.id));
+                          notify("Review deleted");
+                        }}>
+                          <IconTrash size={14} />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
             </section>
           )}
 

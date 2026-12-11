@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useCallback } from "react";
 import HeroBg from "@/components/HeroBg";
 import { IconCheck, IconClose, IconStar } from "@/components/Icons";
 
@@ -21,6 +21,12 @@ export default function Menu({ items, settings = {} }) {
   const [sending, setSending] = useState(false);
   const [toast, setToast] = useState("");
   const toastTimer = useRef(null);
+
+  const [reactions, setReactions] = useState({});
+  const [reviewModal, setReviewModal] = useState(null);
+  const [reviews, setReviews] = useState([]);
+  const [reviewBody, setReviewBody] = useState("");
+  const [sendingReview, setSendingReview] = useState(false);
 
   useEffect(() => {
     try {
@@ -66,6 +72,55 @@ export default function Menu({ items, settings = {} }) {
     setToast(msg);
     if (toastTimer.current) clearTimeout(toastTimer.current);
     toastTimer.current = setTimeout(() => setToast(""), 2200);
+  };
+
+  const loadReactions = useCallback(async (menuItems) => {
+    const results = await Promise.all(
+      menuItems.map((i) => fetch(`/api/reactions?menu_id=${i.id}`).then((r) => r.json()))
+    );
+    const map = {};
+    menuItems.forEach((i, idx) => { map[i.id] = results[idx]; });
+    setReactions(map);
+  }, []);
+
+  useEffect(() => { if (items.length) loadReactions(items); }, [items, loadReactions]);
+
+  const handleReaction = async (item, type) => {
+    const r = await fetch("/api/reactions", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ menu_id: item.id, type }),
+    });
+    const d = await r.json();
+    setReactions((prev) => ({ ...prev, [item.id]: d }));
+  };
+
+  const openReviews = async (item) => {
+    setReviewModal({ item });
+    setReviewBody("");
+    const r = await fetch(`/api/reviews?menu_id=${item.id}`);
+    setReviews(await r.json());
+  };
+
+  const submitReview = async (e) => {
+    e.preventDefault();
+    if (!reviewBody.trim() || !reviewModal) return;
+    setSendingReview(true);
+    try {
+      const r = await fetch("/api/reviews", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ menu_id: reviewModal.item.id, menu_name: reviewModal.item.name, body: reviewBody }),
+      });
+      if (r.ok) {
+        setReviewBody("");
+        const updated = await fetch(`/api/reviews?menu_id=${reviewModal.item.id}`);
+        setReviews(await updated.json());
+        showToast("Review submitted!");
+      }
+    } finally {
+      setSendingReview(false);
+    }
   };
 
   const q = query.trim().toLowerCase();
@@ -242,6 +297,18 @@ export default function Menu({ items, settings = {} }) {
 
                     <p className="card-desc">{i.desc}</p>
 
+                    <div className="card-reactions">
+                      <button type="button" className={`react-btn like${reactions[i.id]?.userReaction === "like" ? " active" : ""}`} onClick={() => handleReaction(i, "like")} aria-label="Like">
+                        👍 <span>{reactions[i.id]?.likes || 0}</span>
+                      </button>
+                      <button type="button" className={`react-btn dislike${reactions[i.id]?.userReaction === "dislike" ? " active" : ""}`} onClick={() => handleReaction(i, "dislike")} aria-label="Dislike">
+                        👎 <span>{reactions[i.id]?.dislikes || 0}</span>
+                      </button>
+                      <button type="button" className="react-btn comment" onClick={() => openReviews(i)} aria-label="Reviews">
+                        💬 <span>Review</span>
+                      </button>
+                    </div>
+
                     {i.available && (
                       <div className="card-actions">
                         {qty > 0 ? (
@@ -272,6 +339,45 @@ export default function Menu({ items, settings = {} }) {
         {toast && (
           <div className="toast" role="status" aria-live="polite">
             {toast}
+          </div>
+        )}
+
+        {reviewModal && (
+          <div className="sheet" role="dialog" aria-modal="true" onClick={(e) => e.target === e.currentTarget && setReviewModal(null)}>
+            <div className="sheet-in review-sheet">
+              <button type="button" className="x" onClick={() => setReviewModal(null)} aria-label="Close"><IconClose size={16} /></button>
+              <div className="review-header">
+                <img src={reviewModal.item.image || "/images/bg-1.jpg"} alt={reviewModal.item.name} className="review-dish-img" />
+                <div>
+                  <h2>{reviewModal.item.name}</h2>
+                  <div className="review-reactions-summary">
+                    <span>👍 {reactions[reviewModal.item.id]?.likes || 0}</span>
+                    <span>👎 {reactions[reviewModal.item.id]?.dislikes || 0}</span>
+                  </div>
+                </div>
+              </div>
+              <form onSubmit={submitReview} className="review-form">
+                <textarea placeholder="ስለዚህ ምግብ ምን ይሰማዎታል? (What do you think about this dish?)" value={reviewBody} onChange={(e) => setReviewBody(e.target.value)} maxLength={300} rows={3} required />
+                <div className="review-form-foot">
+                  <small>{reviewBody.length}/300</small>
+                  <button type="submit" className="btn" disabled={sendingReview || !reviewBody.trim()}>
+                    {sendingReview ? "Sending..." : "Submit Review"}
+                  </button>
+                </div>
+              </form>
+              <div className="review-list">
+                {reviews.length === 0 ? (
+                  <p className="review-empty">No reviews yet. Be the first!</p>
+                ) : (
+                  reviews.map((rv) => (
+                    <div key={rv.id} className="review-item">
+                      <p>{rv.body}</p>
+                      <small>{new Date(rv.at).toLocaleDateString("en-US", { day: "numeric", month: "short", year: "numeric" })}</small>
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
           </div>
         )}
 
