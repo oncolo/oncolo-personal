@@ -2,6 +2,9 @@
 import { useEffect, useRef, useState, useCallback } from "react";
 import HeroBg from "@/components/HeroBg";
 import { IconCheck, IconClose, IconStar, IconThumbUp, IconThumbDown, IconMessageCircle } from "@/components/Icons";
+import dynamic from "next/dynamic";
+
+const MapPicker = dynamic(() => import("./MapPicker"), { ssr: false });
 
 const CART_KEY = "gursha_cart_v1";
 
@@ -68,7 +71,8 @@ export default function Menu({ items, settings = {} }) {
   const [query, setQuery] = useState("");
   const [cart, setCart] = useState({});
   const [open, setOpen] = useState(false);
-  const [f, setF] = useState({ name: "", phone: "", type: "pickup", address: "", note: "" });
+  const [f, setF] = useState({ name: "", phone: "", type: "pickup", address: "", note: "", lat: null, lng: null });
+  const [mapOpen, setMapOpen] = useState(false);
   const [done, setDone] = useState(null);
   const [err, setErr] = useState("");
   const [sending, setSending] = useState(false);
@@ -203,7 +207,7 @@ export default function Menu({ items, settings = {} }) {
       const r = await fetch("/api/orders", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...f, items: lines.map((i) => ({ id: i.id, qty: cart[i.id] })) }),
+        body: JSON.stringify({ ...f, lat: f.lat, lng: f.lng, items: lines.map((i) => ({ id: i.id, qty: cart[i.id] })) }),
       });
       const d = await r.json();
       if (!r.ok) { setErr(d.error || "Could not place order"); return; }
@@ -385,7 +389,19 @@ export default function Menu({ items, settings = {} }) {
                     )}
                   </div>
                   {deliveryEnabled && f.type === "delivery" && (
-                    <label>Delivery Address<input required placeholder="Neighborhood, building, or landmark" value={f.address} onChange={(e) => setF({ ...f, address: e.target.value })} /></label>
+                    <div className="delivery-loc-wrap">
+                      <label>Delivery Address<input required placeholder="Neighborhood, building, or landmark" value={f.address} onChange={(e) => setF({ ...f, address: e.target.value })} /></label>
+                      <button type="button" className={`map-pick-btn${f.lat ? " picked" : ""}`} onClick={() => setMapOpen(true)}>
+                        📍 {f.lat ? `${f.lat.toFixed(5)}, ${f.lng.toFixed(5)} ✓` : "Pin on Map"}
+                      </button>
+                      {mapOpen && (
+                        <MapPicker
+                          initial={f.lat ? { lat: f.lat, lng: f.lng } : null}
+                          onConfirm={(lat, lng) => { setF((p) => ({ ...p, lat, lng })); setMapOpen(false); }}
+                          onClose={() => setMapOpen(false)}
+                        />
+                      )}
+                    </div>
                   )}
                   <label>Note (optional)<input placeholder="e.g. extra mitmita on the side..." value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} /></label>
                   {err && <p className="err">{err}</p>}

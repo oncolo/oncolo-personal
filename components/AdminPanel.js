@@ -332,31 +332,22 @@ export default function Panel({ adminUser = "admin" }) {
   };
 
   const exportCsv = () => {
-    const rows = [
-      ["Order #", "Date", "Customer", "Phone", "Type", "Address", "Items", "Total (ETB)", "Status", "Note"],
-      ...filteredOrders.map((o) => [
-        o.no,
-        new Date(o.at).toISOString(),
-        o.name,
-        o.phone,
-        o.type,
-        o.address || "",
-        o.items.map((i) => `${i.name} x${i.qty}`).join("; "),
-        o.total,
-        o.status,
-        o.note || "",
-      ]),
-    ];
-    const esc = (v) => `"${String(v).replace(/"/g, '""')}"`;
-    const csv = "\uFEFF" + rows.map((r) => r.map(esc).join(",")).join("\r\n");
-    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const gross = filteredOrders.filter((o) => o.status !== "cancelled").reduce((s, o) => s + o.total, 0);
+    const completed = filteredOrders.filter((o) => o.status === "done").length;
+    const SC = { new:"#fbe8e6", cooking:"#fdf3d7", ready:"#e1f5eb", done:"#e6efe9", cancelled:"#eceee9" };
+    const ST = { new:"#a62b1f", cooking:"#845d00", ready:"#0e6b40", done:"#0e2f25", cancelled:"#5e6662" };
+    const rows = filteredOrders.map((o) =>
+      `<tr><td><b>#${o.no}</b></td><td>${new Date(o.at).toLocaleDateString("en-US",{day:"numeric",month:"short",year:"numeric"})}</td><td><strong>${o.name}</strong><br/><span style="color:#5d6a63;font-size:12px">${o.phone}</span></td><td>${o.type==="delivery"?`Delivery<br/><span style="font-size:11px;color:#5d6a63">${o.address||""}</span>`:"Pickup"}</td><td style="font-size:12px">${o.items.map((i)=>`${i.qty}\xd7 ${i.name}`).join("<br/>")}</td><td><b>${o.total.toLocaleString()} ETB</b></td><td><span style="background:${SC[o.status]||"#eee"};color:${ST[o.status]||"#333"};padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700">${(STATUS_META[o.status]||STATUS_META.new).label}</span></td><td style="font-size:12px;color:#5d6a63">${o.note||"-"}</td></tr>`
+    ).join("");
+    const html = `<!doctype html><html><head><meta charset="utf-8"/><title>Gursha Orders Report</title><style>*{box-sizing:border-box;margin:0}body{font-family:system-ui,sans-serif;background:#f2efe7;color:#15201b;padding:24px}.sheet{background:#fff;border-radius:16px;padding:28px;max-width:1040px;margin:0 auto}.head{display:flex;justify-content:space-between;align-items:center;background:#0e2f25;color:#f6f4ee;padding:20px 24px;border-radius:12px;margin-bottom:20px}.brand{display:flex;align-items:center;gap:14px}.brand h1{font-size:17px;color:#f0b429;margin-bottom:2px}.brand p{font-size:12px;color:#b9c9c1}.meta{text-align:right;font-size:12px;color:#b9c9c1;line-height:1.7}.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px}.kpi{background:#f6f4ee;border:1px solid #ddd8ca;border-radius:10px;padding:12px 14px}.kpi small{display:block;font-size:11px;color:#5d6a63;text-transform:uppercase;margin-bottom:4px}.kpi b{font-size:22px;font-weight:800;color:#0e2f25}table{width:100%;border-collapse:collapse;font-size:13px}th{text-align:left;font-size:11px;text-transform:uppercase;color:#5d6a63;padding:8px 10px;border-bottom:2px solid #ddd8ca;background:#f6f4ee}td{padding:10px;border-bottom:1px solid #efeae0;vertical-align:top}.foot{margin-top:18px;text-align:center;font-size:11px;color:#9ba39e}@media print{body{background:#fff;padding:0}.sheet{padding:16px}}</style></head><body><div class="sheet"><div class="head"><div class="brand"><div><h1>GURSHA ETHIOPIAN RESTAURANT</h1><p>Orders Export &middot; ${new Date().toLocaleDateString("en-US",{day:"numeric",month:"long",year:"numeric"})}</p></div></div><div class="meta"><div>By: ${profile.displayName}</div><div>${settings.address||"Addis Ababa"}</div><div>${settings.phone||""}</div></div></div><div class="kpis"><div class="kpi"><small>Total Orders</small><b>${filteredOrders.length}</b></div><div class="kpi"><small>Gross Sales</small><b>${gross.toLocaleString()} ETB</b></div><div class="kpi"><small>Completed</small><b>${completed}</b></div><div class="kpi"><small>Cancelled</small><b>${filteredOrders.filter((o)=>o.status==="cancelled").length}</b></div></div><table><thead><tr><th>Order #</th><th>Date</th><th>Customer</th><th>Type</th><th>Items</th><th>Total</th><th>Status</th><th>Note</th></tr></thead><tbody>${rows}</tbody></table><div class="foot">Generated ${new Date().toLocaleString()} &middot; Gursha Restaurant Management System</div></div></body></html>`;
+    const blob = new Blob([html], { type: "text/html;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `gursha-orders-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.download = `gursha-orders-${new Date().toISOString().slice(0,10)}.html`;
     a.click();
     URL.revokeObjectURL(url);
-    notify("Orders exported to CSV");
+    notify("Report downloaded");
   };
 
   const printReceipt = (o) => {
@@ -1288,7 +1279,7 @@ export default function Panel({ adminUser = "admin" }) {
                   </div>
                   <button type="button" className="adm-icon-btn" onClick={exportCsv} disabled={filteredOrders.length === 0}>
                     <IconDownload size={15} />
-                    <span>Export CSV</span>
+                    <span>Export Report</span>
                   </button>
                   {statusCounts.cancelled > 0 && (
                     <button type="button" className="adm-danger-btn" onClick={clearCancelled}>
@@ -1359,6 +1350,15 @@ export default function Panel({ adminUser = "admin" }) {
                           <span className={`type-chip ${o.type}`}>
                             {o.type === "delivery" ? <IconTruck size={14} /> : <IconBag size={14} />}
                             <span>{o.type === "delivery" ? `Delivery: ${o.address}` : "Pickup"}</span>
+                            {o.type === "delivery" && o.lat && (
+                              <a
+                                href={`https://www.google.com/maps?q=${o.lat},${o.lng}`}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="map-link"
+                                title="View on map"
+                              >📍 Map</a>
+                            )}
                           </span>
                         </div>
 

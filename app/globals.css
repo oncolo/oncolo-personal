@@ -3940,3 +3940,106 @@ input {
 .dash-layout.dark .profile-grid .dash-box { background: #1e2a24; }
 
 .dash-layout.dark .leg-name { color: #e8ede9; }
+
+/* ── Map Picker ── */
+.map-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(14, 47, 37, 0.78);
+  backdrop-filter: blur(4px);
+  display: grid;
+  place-items: center;
+  z-index: 30;
+  padding: 1rem;
+}
+
+.map-modal {
+  background: var(--bone);
+  border-radius: 20px;
+  width: min(100%, 38rem);
+  overflow: hidden;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+  display: flex;
+  flex-direction: column;
+}
+
+.map-modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.9rem 1.1rem;
+  background: var(--green);
+  color: var(--bone);
+  font-size: 0.95rem;
+}
+
+.map-container {
+  height: 22rem;
+  width: 100%;
+}
+
+.map-modal-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.75rem 1.1rem;
+  background: var(--card);
+  border-top: 1px solid var(--line);
+  gap: 0.75rem;
+}
+
+.map-modal-foot small {
+  color: var(--mute);
+  font-size: 0.82rem;
+  font-family: monospace;
+}
+
+.delivery-loc-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.map-pick-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  border: 1.5px dashed var(--green);
+  background: transparent;
+  color: var(--green);
+  padding: 0.5rem 1rem;
+  border-radius: 10px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.map-pick-btn:hover {
+  background: rgba(14, 47, 37, 0.06);
+}
+
+.map-pick-btn.picked {
+  border-style: solid;
+  background: #e1f5eb;
+  color: #0e4f34;
+}
+
+.map-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--green);
+  background: #e1f5eb;
+  border: 1px solid #a8d8b8;
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+  text-decoration: none;
+  margin-left: 0.35rem;
+}
+
+.map-link:hover {
+  background: #c8f0d8;
+}
