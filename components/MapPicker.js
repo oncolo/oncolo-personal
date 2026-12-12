@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { IconMapPin, IconCheck, IconClose } from "@/components/Icons";
 
 const DEFAULT = { lat: 9.005401, lng: 38.763611 }; // Addis Ababa center
 
@@ -51,14 +52,14 @@ export default function MapPicker({ initial, onConfirm, onClose }) {
     <div className="map-modal-overlay" onClick={(e) => e.target === e.currentTarget && onClose()}>
       <div className="map-modal">
         <div className="map-modal-head">
-          <strong>📍 ቦታ ይምረጡ — Pin your delivery location</strong>
-          <button type="button" onClick={onClose} className="x" aria-label="Close">✕</button>
+          <strong><IconMapPin size={16} /> ቦታ ይምረጡ — Pin your delivery location</strong>
+          <button type="button" onClick={onClose} className="x" aria-label="Close"><IconClose size={16} /></button>
         </div>
         <div ref={mapRef} className="map-container" />
         <div className="map-modal-foot">
           <small>{pos.lat.toFixed(6)}, {pos.lng.toFixed(6)}</small>
           <button type="button" className="btn" onClick={() => onConfirm(pos.lat, pos.lng)}>
-            ✓ Confirm Location
+            <IconCheck size={15} /> Confirm Location
           </button>
         </div>
       </div>
