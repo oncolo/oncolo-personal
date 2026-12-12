@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState, useCallback } from "react";
 import HeroBg from "@/components/HeroBg";
-import { IconCheck, IconClose, IconStar, IconThumbUp, IconThumbDown, IconMessageCircle } from "@/components/Icons";
+import { IconCheck, IconClose, IconStar, IconThumbUp, IconThumbDown, IconMessageCircle, IconMapPin } from "@/components/Icons";
 import dynamic from "next/dynamic";
 
 const MapPicker = dynamic(() => import("./MapPicker"), { ssr: false });
@@ -392,7 +392,7 @@ export default function Menu({ items, settings = {} }) {
                     <div className="delivery-loc-wrap">
                       <label>Delivery Address<input required placeholder="Neighborhood, building, or landmark" value={f.address} onChange={(e) => setF({ ...f, address: e.target.value })} /></label>
                       <button type="button" className={`map-pick-btn${f.lat ? " picked" : ""}`} onClick={() => setMapOpen(true)}>
-                        📍 {f.lat ? `${f.lat.toFixed(5)}, ${f.lng.toFixed(5)} ✓` : "Pin on Map"}
+                        <IconMapPin size={14} /> {f.lat ? `${f.lat.toFixed(5)}, ${f.lng.toFixed(5)} ✓` : "Pin on Map"}
                       </button>
                       {mapOpen && (
                         <MapPicker

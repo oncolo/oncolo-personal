@@ -41,6 +41,7 @@ import {
   IconThumbDown,
   IconMoon,
   IconSun,
+  IconMapPin,
 } from "@/components/Icons";
 
 const STATUS_META = {
@@ -1357,7 +1358,7 @@ export default function Panel({ adminUser = "admin" }) {
                                 rel="noreferrer"
                                 className="map-link"
                                 title="View on map"
-                              >📍 Map</a>
+                              ><IconMapPin size={13} /> Map</a>
                             )}
                           </span>
                         </div>
